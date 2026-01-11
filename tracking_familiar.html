@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tracker Familiar 2026</title>
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<style>
+body{
+ margin:0;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto;
+ background:linear-gradient(180deg,#020617,#020617 60%,#020617ee);
+ color:#e5e7eb;
+}
+
+header{
+ padding:18px;
+ text-align:center;
+ font-weight:800;
+ font-size:22px;
+ letter-spacing:.4px;
+}
+
+.menu{
+ display:flex;
+ gap:10px;
+ padding:12px;
+ flex-wrap:wrap;
+ justify-content:center;
+}
+
+.pill{
+ padding:10px 18px;
+ border-radius:999px;
+ background:#0f172a;
+ cursor:pointer;
+ font-size:15px;
+ box-shadow:0 6px 16px rgba(0,0,0,.35);
+ transition:.25s;
+}
+
+.pill:hover{transform:scale(1.06);}
+
+.pill.active{
+ background:#38bdf8;
+ color:#020617;
+ font-weight:800;
+}
+
+.calendar{
+ display:grid;
+ grid-template-columns:repeat(7,1fr);
+ gap:12px;
+ padding:14px;
+}
+
+.day{
+ background:#020617;
+ border-radius:18px;
+ padding:10px;
+ min-height:140px;
+ font-size:14px;
+ box-shadow:0 8px 20px rgba(0,0,0,.45);
+ transition:.2s;
+}
+
+.day strong{
+ font-size:16px;
+}
+
+.header-day{
+ background:none;
+ box-shadow:none;
+ text-align:center;
+ font-weight:800;
+ font-size:15px;
+}
+
+.weekend{
+ background:#020617cc;
+}
+
+.green{
+ background:linear-gradient(180deg,#14532d,#064e3b);
+}
+
+.yellow{
+ background:linear-gradient(180deg,#713f12,#78350f);
+}
+
+.card{
+ background:#020617;
+ margin:16px;
+ padding:18px;
+ border-radius:20px;
+ box-shadow:0 12px 28px rgba(0,0,0,.5);
+}
+
+.card h3{
+ margin:0 0 12px;
+ font-size:19px;
+}
+
+.progress{
+ height:10px;
+ background:#334155;
+ border-radius:999px;
+ overflow:hidden;
+ margin:8px 0 18px;
+}
+
+.progress div{
+ height:100%;
+ background:linear-gradient(90deg,#22c55e,#4ade80);
+ border-radius:999px;
+}
+
+table{
+ width:100%;
+ border-collapse:collapse;
+ font-size:14px;
+}
+
+th{
+ text-align:left;
+ font-size:14px;
+ padding:10px;
+ border-bottom:2px solid #334155;
+}
+
+td{
+ padding:10px;
+ border-bottom:1px solid #334155;
+}
+
+button{
+ padding:10px 18px;
+ border-radius:16px;
+ border:none;
+ background:linear-gradient(180deg,#38bdf8,#0ea5e9);
+ color:#020617;
+ font-weight:800;
+ cursor:pointer;
+ box-shadow:0 8px 18px rgba(0,0,0,.45);
+ transition:.25s;
+}
+
+button:hover{transform:scale(1.06);}
+
+input{
+ padding:7px 10px;
+ border-radius:12px;
+ border:none;
+ font-size:15px;
+ margin-left:6px;
+}
+
+.activity{
+ display:flex;
+ align-items:center;
+ gap:6px;
+ margin-bottom:4px;
+}
+.activity span{
+ font-size:16px;
+}
+</style>
+</head>
+
+<body>
+
+<header>📊 Tracker Familiar 2026</header>
+
+<div class="menu" id="peopleMenu"></div>
+<div class="menu" id="monthMenu"></div>
+
+<div id="calendar" class="calendar"></div>
+<div id="monthly" class="card"></div>
+<div id="weight" class="card"></div>
+<div id="general" class="card" style="display:none"></div>
+
+<script>
+const YEAR=2026;
+const people=["Alejandro","Paloma","Uriel"];
+const months=["Ene","Feb","Mar","Abr","May","Jun","Jul","Ago","Sep","Oct","Nov","Dic","General"];
+
+let currentPerson="Alejandro";
+let currentMonth=0;
+
+const goals={
+ Alejandro:{tv:{days:[1,2,3,4,5]},clase:{days:[6]},misa:{days:[0],target:2}},
+ Paloma:{tv:{days:[1,2,3,4,5]},ejercicio:{weekly:5},sinRefresco:{every:true},sinPan:{every:true},misa:{days:[0],target:2}},
+ Uriel:{tv:{days:[1,2,3,4,5]},ejercicio:{weekly:4},sinRefresco:{every:true},sinPan:{every:true},sinCigarro:{every:true},misa:{days:[0],target:2}}
+};
+
+const labels={
+ tv:"📺 TV Inglés",
+ clase:"🧑‍🏫 Clase Inglés",
+ ejercicio:"🏃‍♂️ Ejercicio",
+ sinRefresco:"🚫🥤 Sin refresco",
+ sinPan:"🚫🍞 Sin pan",
+ sinCigarro:"🚭 Sin cigarro",
+ misa:"⛪ Misa"
+};
+
+function buildMenus(){
+ const pm=peopleMenu, mm=monthMenu;
+ pm.innerHTML=""; mm.innerHTML="";
+ people.forEach(p=>{
+  const b=document.createElement("div");
+  b.className="pill"+(p===currentPerson?" active":"");
+  b.innerText=p;
+  b.onclick=()=>{currentPerson=p;buildMenus();build();}
+  pm.appendChild(b);
+ });
+ months.forEach((m,i)=>{
+  const b=document.createElement("div");
+  b.className="pill"+(i===currentMonth?" active":"");
+  b.innerText=m;
+  b.onclick=()=>{currentMonth=i;buildMenus();build();}
+  mm.appendChild(b);
+ });
+}
+
+function build(){
+ if(currentMonth===12){
+  calendar.style.display="none";
+  monthly.style.display="none";
+  weight.style.display="none";
+  buildGeneral(); return;
+ }
+ general.style.display="none";
+ calendar.style.display="grid";
+ monthly.style.display="block";
+ buildCalendar(); buildMonthly(); buildWeight();
+}
+
+function buildCalendar(){
+ calendar.innerHTML="";
+ ["L","M","M","J","V","S","D"].forEach(d=>{
+  const h=document.createElement("div");
+  h.className="day header-day";
+  h.innerText=d;
+  calendar.appendChild(h);
+ });
+
+ const days=new Date(YEAR,currentMonth+1,0).getDate();
+ const first=new Date(YEAR,currentMonth,1).getDay()||7;
+ for(let i=1;i<first;i++) calendar.appendChild(document.createElement("div"));
+
+ for(let d=1;d<=days;d++){
+  const dow=new Date(YEAR,currentMonth,d).getDay();
+  const cell=document.createElement("div");
+  cell.className="day";
+  if(dow===0||dow===6) cell.classList.add("weekend");
+  cell.innerHTML=`<strong>${d}</strong><br>`;
+
+  let done=0,total=0;
+  Object.keys(goals[currentPerson]).forEach(g=>{
+   const cfg=goals[currentPerson][g];
+   let show=cfg.every||cfg.days?.includes(dow)||(cfg.weekly&&dow>=1&&dow<=5);
+   if(show){
+    total++;
+    const id=`${currentPerson}-${g}-${YEAR}-${currentMonth}-${d}`;
+    const chk=document.createElement("input");
+    chk.type="checkbox";
+    chk.checked=localStorage.getItem(id)==="1";
+    chk.onchange=()=>{localStorage.setItem(id,chk.checked?"1":"0");build();}
+    if(chk.checked) done++;
+
+    const row=document.createElement("div");
+    row.className="activity";
+    row.appendChild(chk);
+    row.innerHTML+=`<span>${labels[g]}</span>`;
+    cell.appendChild(row);
+   }
+  });
+
+  if(done===total&&total>0) cell.classList.add("green");
+  else if(done>0) cell.classList.add("yellow");
+  calendar.appendChild(cell);
+ }
+}
+
+/* mensual, peso y general quedan IGUAL */
+function buildMonthly(){let h=`<h3>📊 Progreso mensual</h3>`;const c={};const d=new Date(YEAR,currentMonth+1,0).getDate();
+for(let i=1;i<=d;i++){const w=new Date(YEAR,currentMonth,i).getDay();
+Object.keys(goals[currentPerson]).forEach(g=>{
+const cfg=goals[currentPerson][g];
+let v=cfg.every||cfg.days?.includes(w)||(cfg.weekly&&w>=1&&w<=5);
+if(v){c[g]=c[g]||{done:0,total:0};c[g].total++;
+if(localStorage.getItem(`${currentPerson}-${g}-${YEAR}-${currentMonth}-${i}`)==="1")c[g].done++;}});}
+Object.keys(c).forEach(g=>{
+let t=c[g].total;
+if(goals[currentPerson][g].target)t=goals[currentPerson][g].target;
+if(goals[currentPerson][g].weekly)t=Math.ceil(c[g].total/5)*goals[currentPerson][g].weekly;
+const p=Math.min(100,Math.round(c[g].done/t*100));
+h+=`${labels[g]}: ${c[g].done}/${t} (${p}%)<div class="progress"><div style="width:${p}%"></div></div>`;
+});
+monthly.innerHTML=h;}
+
+function buildWeight(){
+ if(currentPerson==="Alejandro"){weight.style.display="none";return;}
+ weight.style.display="block";
+ const start=currentPerson==="Paloma"?74:86;
+ const target=currentPerson==="Paloma"?65:76;
+ const k=`${currentPerson}-weight-${currentMonth}`;
+ const cur=localStorage.getItem(k)||"";
+ let p=0;if(cur)p=Math.min(100,Math.round((start-cur)/(start-target)*100));
+ weight.innerHTML=`<h3>⚖️ Peso</h3>
+ Inicio: ${start} kg | Objetivo: ${target} kg<br><br>
+ Peso actual:<input value="${cur}" onchange="localStorage.setItem('${k}',this.value);build()">
+ <div>${p}% avance</div><div class="progress"><div style="width:${p}%"></div></div>`;
+}
+
+function buildGeneral(){
+ let r=[];
+ people.forEach(p=>Object.keys(goals[p]).forEach(g=>{
+ let d=0,t=0;
+ for(let m=0;m<12;m++){const days=new Date(YEAR,m+1,0).getDate();
+ for(let i=1;i<=days;i++){if(localStorage.getItem(`${p}-${g}-${YEAR}-${m}-${i}`)==="1")d++;t++;}}
+ r.push({p,g,d,t,pct:Math.round(d/t*100)});
+ }));
+ let h=`<h3>📋 Resumen anual</h3><table><tr><th>Persona</th><th>Objetivo</th><th>Hechos</th><th>Posibles</th><th>%</th></tr>`;
+ r.forEach(x=>h+=`<tr><td>${x.p}</td><td>${labels[x.g]}</td><td>${x.d}</td><td>${x.t}</td><td>${x.pct}%</td></tr>`);
+ h+=`</table>`;
+ general.innerHTML=h;general.style.display="block";
+}
+
+buildMenus();build();
+</script>
+
+</body>
+</html>
+
